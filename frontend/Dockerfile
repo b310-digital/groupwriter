@@ -1,6 +1,6 @@
-ARG NODE_VERSION=24.22.1
+ARG NODE_VERSION=24.22.3
 ARG ALPINE_VERSION=3.24
-ARG PNPM_VERSION=10.33.4
+ARG PNPM_VERSION=10.34.9
 
 # Base:
 FROM node:${NODE_VERSION}-alpine${ALPINE_VERSION} AS base
@@ -62,6 +62,12 @@ RUN set -o pipefail \
 
 # Production:
 FROM nginx/nginx-unprivileged:1.30.7-alpine-slim AS production
+
+# zlib is upgraded because the base image ships a release with CVE-2026-4738.
+# The base image runs as the nginx user, and apk needs root.
+USER root
+RUN apk upgrade --no-cache zlib
+USER nginx
 
 COPY --from=production_builder --chown=nginx:nginx /home/node/app/dist /usr/share/nginx/html
 COPY --from=production_builder /home/node/frontend-manifests/ /usr/share/groupwriter/frontend-manifests/

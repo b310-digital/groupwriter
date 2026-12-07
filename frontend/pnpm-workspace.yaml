@@ -2,7 +2,9 @@ packages:
   - 'packages/*'
 # 7-day quarantine on newly published versions (mitigates fast-revoked malicious releases).
 minimumReleaseAge: 10080
-# Lifecycle-script allowlist. pnpm 10 blocks dependency build scripts by default.
+# New `pnpm add` calls write exact versions.
+saveExact: true
+# Lifecycle-script allowlist. pnpm blocks dependency build scripts by default.
 # strictDepBuilds turns an unreviewed build script into a hard install failure
 # instead of a warning, so a new dependency lifecycle script gates CI.
 # @parcel/watcher and esbuild ship native binaries vite needs; core-js's postinstall

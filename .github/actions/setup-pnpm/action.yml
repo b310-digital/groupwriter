@@ -20,14 +20,16 @@ runs:
     - shell: bash
       run: |
         corepack enable
-        corepack prepare pnpm@10.34.9 --activate
+        corepack prepare pnpm@11.29.0 --activate
 
     - uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5
       with:
         path: ~/.local/share/pnpm/store
-        key: pnpm-store-${{ runner.os }}-${{ hashFiles(format('{0}/pnpm-lock.yaml', inputs.working-directory)) }}
+        # The key names the store version, which follows the pnpm major. A
+        # cache of another store version restores files that pnpm ignores.
+        key: pnpm-store-v11-${{ runner.os }}-${{ hashFiles(format('{0}/pnpm-lock.yaml', inputs.working-directory)) }}
         restore-keys: |
-          pnpm-store-${{ runner.os }}-
+          pnpm-store-v11-${{ runner.os }}-
 
     - shell: bash
       working-directory: ${{ inputs.working-directory }}

@@ -7,6 +7,11 @@ on that image's digest. `.github/workflows/sbom.yml` generates and signs the
 SBOMs. `.github/sbom.json` sets the supplier, the license and the packages each
 SBOM must list. The release run fails when one of them is missing.
 
+The frontend runs as a bundle, so the image build writes the frontend and each
+of its runtime dependencies to the CycloneDX file
+`/usr/share/groupwriter/groupwriter-frontend.cdx.json` with `pnpm sbom`. The
+SBOM lists those packages from there.
+
 A release on a fork publishes both images without an SBOM and shows a warning
 per image, because the fork's `.github/sbom.json` still names the images and
 supplier of this repository. To turn the SBOM on, set each `images[].image` to

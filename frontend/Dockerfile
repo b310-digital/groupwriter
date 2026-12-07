@@ -1,6 +1,6 @@
 ARG NODE_VERSION=24.22.3
 ARG ALPINE_VERSION=3.24
-ARG PNPM_VERSION=10.34.9
+ARG PNPM_VERSION=11.29.0
 
 # Base:
 FROM node:${NODE_VERSION}-alpine${ALPINE_VERSION} AS base
@@ -41,24 +41,14 @@ COPY --chown=node:node postcss.config.mjs vite.config.ts index.html ./
 
 RUN pnpm run build
 
-# The frontend ships as a bundle, so its packages leave no package.json in the
-# image and the SBOM scanner misses them. Keep only the package.json of the
-# frontend and of each runtime dependency, the workspace packages included.
-# The filter reads the `dependencies` of the JSON tree, because the dev
-# dependencies must stay out. It also skips `typescript` and `@types/*`, which
-# enter the tree only as optional peers. The frontend is the workspace root, so
-# its own path has no trailing slash and the second sed expression maps it
-# to `.`.
-USER root
-RUN apk add --no-cache jq
-USER node
-RUN set -o pipefail \
- && pnpm list --prod --depth Infinity --json \
-  | jq -r 'def paths: .path, (.dependencies // {} | to_entries[] | select(.key != "typescript" and (.key | startswith("@types/") | not)) | .value | paths); .[] | paths' \
-  | sed -e "s#^$APP_PATH/##" -e "s#^$APP_PATH\$#.#" -e 's#$#/package.json#' \
-  | sort -u \
-  | tar -cf - -T - \
-  | (mkdir -p /home/node/frontend-manifests && tar -xf - -C /home/node/frontend-manifests)
+# The frontend is deployed as a bundle, so the image contains no package.json
+# of its packages and the SBOM scanner misses them. pnpm writes the frontend
+# and its runtime dependencies, the workspace packages included, to a
+# CycloneDX file, which the scanner reads from the image. The filter names the
+# frontend, because pnpm lists the workspace packages only for a filtered
+# project.
+RUN pnpm --filter groupwriter-editor sbom --prod --sbom-format cyclonedx --sbom-type application \
+  --out /home/node/groupwriter-frontend.cdx.json
 
 # Production:
 FROM nginx/nginx-unprivileged:1.30.7-alpine-slim AS production
@@ -70,5 +60,5 @@ RUN apk upgrade --no-cache zlib
 USER nginx
 
 COPY --from=production_builder --chown=nginx:nginx /home/node/app/dist /usr/share/nginx/html
-COPY --from=production_builder /home/node/frontend-manifests/ /usr/share/groupwriter/frontend-manifests/
+COPY --from=production_builder /home/node/groupwriter-frontend.cdx.json /usr/share/groupwriter/
 COPY --from=production_builder --chown=nginx:nginx /home/node/app/config/nginx/default.conf /etc/nginx/conf.d/default.conf

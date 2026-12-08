@@ -53,10 +53,11 @@ RUN pnpm --filter groupwriter-editor sbom --prod --sbom-format cyclonedx --sbom-
 # Production:
 FROM nginx/nginx-unprivileged:1.30.7-alpine-slim AS production
 
-# zlib is upgraded because the base image ships a release with CVE-2026-4738.
+# zlib, OpenSSL and BusyBox are upgraded because the base image still contains
+# the releases before their security fixes.
 # The base image runs as the nginx user, and apk needs root.
 USER root
-RUN apk upgrade --no-cache zlib
+RUN apk upgrade --no-cache zlib libssl3 libcrypto3 busybox busybox-binsh ssl_client
 USER nginx
 
 COPY --from=production_builder --chown=nginx:nginx /home/node/app/dist /usr/share/nginx/html

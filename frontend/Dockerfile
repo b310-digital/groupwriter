@@ -1,6 +1,6 @@
 ARG NODE_VERSION=24.22.3
 ARG ALPINE_VERSION=3.24
-ARG PNPM_VERSION=11.29.0
+ARG PNPM_VERSION=12.25.1
 
 # Base:
 FROM node:${NODE_VERSION}-alpine${ALPINE_VERSION} AS base
@@ -46,9 +46,18 @@ RUN pnpm run build
 # and its runtime dependencies, the workspace packages included, to a
 # CycloneDX file, which the scanner reads from the image. The filter names the
 # frontend, because pnpm lists the workspace packages only for a filtered
-# project.
+# project. pnpm 12 copies each package.json author, email included, into the
+# file. strip-emails.jq removes the addresses and fails the build when one
+# remains. The jq file comes from the named build context sbom-scripts, which
+# points to .github/scripts/sbom, outside the frontend/ context.
+USER root
+RUN apk add --no-cache jq
+USER node
+COPY --from=sbom-scripts strip-emails.jq /tmp/strip-emails.jq
 RUN pnpm --filter groupwriter-editor sbom --prod --sbom-format cyclonedx --sbom-type application \
-  --out /home/node/groupwriter-frontend.cdx.json
+  --out /tmp/groupwriter-frontend.cdx.json \
+ && jq -f /tmp/strip-emails.jq /tmp/groupwriter-frontend.cdx.json \
+  > /home/node/groupwriter-frontend.cdx.json
 
 # Production:
 FROM nginx/nginx-unprivileged:1.30.7-alpine-slim AS production

@@ -7,8 +7,9 @@ FROM node:${NODE_VERSION}-alpine${ALPINE_VERSION} AS base
 ENV APP_PATH=/home/node/app
 WORKDIR $APP_PATH
 
-# zlib is upgraded because the base image ships a release with CVE-2026-4738.
-RUN apk upgrade --no-cache zlib \
+# zlib, OpenSSL and BusyBox are upgraded because the base image still contains
+# the releases before their security fixes.
+RUN apk upgrade --no-cache zlib libssl3 libcrypto3 busybox busybox-binsh ssl_client \
  && apk add --no-cache tini \
  && corepack enable \
  && chown node:node $APP_PATH

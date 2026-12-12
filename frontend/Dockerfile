@@ -1,4 +1,4 @@
-ARG NODE_VERSION=24.22.3
+ARG NODE_VERSION=24.23.0
 ARG ALPINE_VERSION=3.24
 ARG PNPM_VERSION=12.25.1
 
@@ -60,7 +60,7 @@ RUN pnpm --filter groupwriter-editor sbom --prod --sbom-format cyclonedx --sbom-
   > /home/node/groupwriter-frontend.cdx.json
 
 # Production:
-FROM nginx/nginx-unprivileged:1.30.7-alpine-slim AS production
+FROM nginx/nginx-unprivileged:1.30.8-alpine-slim AS production
 
 # zlib, OpenSSL and BusyBox are upgraded because the base image still contains
 # the releases before their security fixes.

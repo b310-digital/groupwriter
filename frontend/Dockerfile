@@ -67,7 +67,11 @@ FROM nginx/nginx-unprivileged:1.30.8-alpine-slim AS production
 # The base image runs as the nginx user, and apk needs root.
 USER root
 RUN apk upgrade --no-cache zlib libssl3 libcrypto3 busybox busybox-binsh ssl_client
-USER nginx
+# Kubernetes verifies runAsNonRoot only against a numeric user. A user name
+# makes the kubelet refuse to start the pod, because it cannot resolve the name
+# without reading the image's /etc/passwd. 101:101 is the nginx user of the
+# base image.
+USER 101:101
 
 COPY --from=production_builder --chown=nginx:nginx /home/node/app/dist /usr/share/nginx/html
 COPY --from=production_builder /home/node/groupwriter-frontend.cdx.json /usr/share/groupwriter/

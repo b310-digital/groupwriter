@@ -38,7 +38,7 @@ export const ImageDeleteCallback = Extension.create<ImageDeleteCallbackOptions>(
             src?.startsWith(this.options.url) &&
             !ySyncUpdate?.isChangeOrigin
           ) {
-            console.info('ImageDeleteCallback: Deleting image ', src);
+            console.info('ImageDeleteCallback: Deleting image');
             this.options.deleteCallback(src);
           }
         }

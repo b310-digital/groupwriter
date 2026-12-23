@@ -8,10 +8,13 @@ import {
   updateDocument,
 } from "./model/document";
 import { handleReadOnlyMode } from "./utils/hooks";
+import { installLogRedaction } from "./utils/logRedaction";
 import httpRouter from "./httpRouter";
 import * as Y from "yjs";
 import { PrismaClient } from "../generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+
+installLogRedaction();
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,
@@ -31,10 +34,11 @@ const server = new Server({
       onDisconnect: false,
       onUpgrade: false,
       onLoadDocument: false,
+      onStoreDocument: false,
     }),
     new Database({
       fetch: async ({ documentName }) => {
-        console.debug(`Fetching ${documentName}`);
+        console.debug("Fetching document");
         const data = (await fetchDocument(prisma, documentName))?.data;
         if (!data) {
           const doc = new Y.Doc();
@@ -47,7 +51,7 @@ const server = new Server({
         }
       },
       store: async ({ documentName, state }) => {
-        console.debug(`Storing ${documentName}`);
+        console.debug("Storing document");
         await updateDocument(prisma, documentName, state);
       },
     }),
@@ -62,7 +66,7 @@ const server = new Server({
     await handleReadOnlyMode(prisma, documentName, connectionConfig, token);
   },
   afterLoadDocument: async ({ documentName }) => {
-    console.debug(`Updating lastAccessedAt for ${documentName}`);
+    console.debug("Updating lastAccessedAt of document");
     await updateLastAccessedAt(prisma, documentName);
   },
   onRequest: async (data: onRequestPayload) => {

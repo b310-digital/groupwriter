@@ -117,7 +117,7 @@ export const deleteDocument = async (
   if (!isValidUUID(documentName)) return false;
 
   try {
-    console.info(`Deleting document ${documentName}`);
+    console.info("Deleting document");
 
     const document = await prisma.document.findFirst({
       where: { id: documentName },
@@ -157,7 +157,7 @@ export const updateLastAccessedAt = async (
       omit: { ownerExternalId: true },
     });
   } catch {
-    console.info(`Document ${documentName} does not exist yet`);
+    console.info("Document does not exist yet");
   }
 };
 

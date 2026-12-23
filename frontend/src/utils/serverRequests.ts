@@ -2,6 +2,11 @@ import { serverUrl } from './editorSetup';
 import { storeLocalDocument } from './localstorage';
 import { LocalDocument } from './localstorage';
 
+// Only the name is logged, because the message of a JSON parse error quotes the
+// response, which can contain modification secrets.
+const errorName = (error: unknown): string =>
+  error instanceof Error ? error.name : 'Unknown error';
+
 export const deleteDocument = async (
   documentId: string,
   modificationSecret: string
@@ -35,7 +40,7 @@ export const createDocument = async (): Promise<string | null> => {
       return `/document/${document.id}#${document.modificationSecret}`;
     }
   } catch (error) {
-    console.error('Error posting data:', error);
+    console.error('Error posting data:', errorName(error));
   }
   return null;
 };
@@ -56,7 +61,7 @@ export const fetchOwnDocuments = async (): Promise<LocalDocument[]> => {
       return documents;
     }
   } catch (error) {
-    console.error('Error fetching data:', error);
+    console.error('Error fetching data:', errorName(error));
   }
   return [];
 };
@@ -89,7 +94,7 @@ export const uploadImage = async (
       );
     }
   } catch (error) {
-    console.error('Error uploading image:', error);
+    console.error('Error uploading image:', errorName(error));
   }
   return null;
 };
